@@ -1,0 +1,270 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: subjects
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required)
+    //   - icon: string (optional)
+    //   - color: string (optional)
+    //   - description: string (optional)
+    //   - display_order: number (required)
+    //   - is_active: boolean (required)
+    //   - created_at: timestamp (required)
+    //   - updated_at: timestamp (required)
+    //
+    // Collection: cycles
+    // Document ID: auto-generated
+    // Fields:
+    //   - subject_id: string (required)
+    //   - name: string (required)
+    //   - display_order: number (required)
+    //   - telegram_channel_id: string (optional)
+    //   - is_active: boolean (required)
+    //   - created_at: timestamp (required)
+    //   - updated_at: timestamp (required)
+    //
+    // Collection: chapters
+    // Document ID: auto-generated
+    // Fields:
+    //   - cycle_id: string (required)
+    //   - name: string (required)
+    //   - display_order: number (required)
+    //   - is_active: boolean (required)
+    //   - created_at: timestamp (required)
+    //   - updated_at: timestamp (required)
+    //
+    // Collection: videos
+    // Document ID: auto-generated
+    // Fields:
+    //   - chapter_id: string (required)
+    //   - title: string (required)
+    //   - display_order: number (required)
+    //   - telegram_file_id: string (optional)
+    //   - telegram_message_id: number (optional)
+    //   - telegram_channel_id: string (optional)
+    //   - duration: string (optional)
+    //   - size_mb: number (optional)
+    //   - is_active: boolean (required)
+    //   - created_at: timestamp (required)
+    //   - updated_at: timestamp (required)
+    //
+    // Collection: profiles
+    // Document ID: user uid
+    // Fields:
+    //   - display_name: string (optional)
+    //   - email: string (optional)
+    //   - role: string (required, 'user' or 'admin')
+    //   - is_blocked: boolean (required)
+    //   - is_restricted: boolean (required)
+    //   - last_active_at: timestamp (optional)
+    //   - total_watch_time_minutes: number (optional)
+    //   - videos_watched_count: number (optional)
+    //   - created_at: timestamp (required)
+    //
+    // Collection: watch_history
+    // Document ID: auto-generated
+    // Fields:
+    //   - user_id: string (required)
+    //   - video_id: string (required)
+    //   - progress_percent: number (required)
+    //   - watch_count: number (required)
+    //   - last_watched_at: timestamp (required)
+    //
+    // Collection: activity_logs
+    // Document ID: auto-generated
+    // Fields:
+    //   - user_id: string (optional)
+    //   - action: string (required)
+    //   - details: map (optional)
+    //   - ip_address: string (optional)
+    //   - user_agent: string (optional)
+    //   - created_at: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "mdhasibul4u@gmail.com" && request.auth.token.email_verified == true)); // Default admin
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function validOptionalStringLength(field, minLen, maxLen) {
+      return !('field' in request.resource.data) ||
+        (request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidSubject(data) {
+      return hasRequiredFields(['name', 'display_order', 'is_active', 'created_at', 'updated_at']) &&
+             validStringLength('name', 1, 100) &&
+             data.display_order is number &&
+             data.is_active is bool &&
+             data.created_at is timestamp &&
+             data.updated_at is timestamp;
+    }
+
+    function isValidCycle(data) {
+      return hasRequiredFields(['subject_id', 'name', 'display_order', 'is_active', 'created_at', 'updated_at']) &&
+             data.subject_id is string &&
+             validStringLength('name', 1, 100) &&
+             data.display_order is number &&
+             data.is_active is bool &&
+             data.created_at is timestamp &&
+             data.updated_at is timestamp;
+    }
+
+    function isValidChapter(data) {
+      return hasRequiredFields(['cycle_id', 'name', 'display_order', 'is_active', 'created_at', 'updated_at']) &&
+             data.cycle_id is string &&
+             validStringLength('name', 1, 100) &&
+             data.display_order is number &&
+             data.is_active is bool &&
+             data.created_at is timestamp &&
+             data.updated_at is timestamp;
+    }
+
+    function isValidVideo(data) {
+      return hasRequiredFields(['chapter_id', 'title', 'display_order', 'is_active', 'created_at', 'updated_at']) &&
+             data.chapter_id is string &&
+             validStringLength('title', 1, 200) &&
+             data.display_order is number &&
+             data.is_active is bool &&
+             data.created_at is timestamp &&
+             data.updated_at is timestamp;
+    }
+
+    function isValidProfile(data) {
+      return hasRequiredFields(['role', 'is_blocked', 'is_restricted', 'created_at']) &&
+             data.role in ['user', 'admin'] &&
+             data.is_blocked is bool &&
+             data.is_restricted is bool &&
+             data.created_at is timestamp;
+    }
+
+    function isValidWatchHistory(data) {
+      return hasRequiredFields(['user_id', 'video_id', 'progress_percent', 'watch_count', 'last_watched_at']) &&
+             data.user_id is string &&
+             data.video_id is string &&
+             data.progress_percent is number && data.progress_percent >= 0 && data.progress_percent <= 100 &&
+             data.watch_count is number && data.watch_count >= 0 &&
+             data.last_watched_at is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return hasRequiredFields(['action', 'created_at']) &&
+             validStringLength('action', 1, 100) &&
+             data.created_at is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /subjects/{subjectId} {
+      allow read: if resource.data.is_active == true || isAdmin();
+      allow create: if isAdmin() && isValidSubject(request.resource.data);
+      allow update: if isAdmin() && isValidSubject(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /cycles/{cycleId} {
+      allow read: if resource.data.is_active == true || isAdmin();
+      allow create: if isAdmin() && isValidCycle(request.resource.data);
+      allow update: if isAdmin() && isValidCycle(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /chapters/{chapterId} {
+      allow read: if resource.data.is_active == true || isAdmin();
+      allow create: if isAdmin() && isValidChapter(request.resource.data);
+      allow update: if isAdmin() && isValidChapter(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /videos/{videoId} {
+      allow read: if resource.data.is_active == true || isAdmin();
+      allow create: if isAdmin() && isValidVideo(request.resource.data);
+      allow update: if isAdmin() && isValidVideo(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /profiles/{userId} {
+      // Users can read their own profile, admins can read all
+      allow read: if isOwner(userId) || isAdmin();
+      
+      // Users can create their profile. Role must be 'user' unless admin.
+      allow create: if isAuthenticated() && isValidProfile(request.resource.data) && 
+                    ((isOwner(userId) && request.resource.data.role == 'user' && request.resource.data.is_blocked == false && request.resource.data.is_restricted == false) || isAdmin());
+      
+      // Users can update their profile. Role, blocked, restricted status cannot be changed by user.
+      allow update: if isAuthenticated() && isValidProfile(request.resource.data) && 
+                    ((isOwner(userId) && 
+                      request.resource.data.role == resource.data.role && 
+                      request.resource.data.is_blocked == resource.data.is_blocked && 
+                      request.resource.data.is_restricted == resource.data.is_restricted) || 
+                     isAdmin());
+                     
+      allow delete: if isAdmin();
+    }
+
+    match /watch_history/{historyId} {
+      // Users can read/write their own history, admins can read all
+      allow read: if (isAuthenticated() && resource.data.user_id == request.auth.uid) || isAdmin();
+      
+      allow create: if isAuthenticated() && isValidWatchHistory(request.resource.data) && 
+                    request.resource.data.user_id == request.auth.uid;
+                    
+      allow update: if isAuthenticated() && isValidWatchHistory(request.resource.data) && 
+                    resource.data.user_id == request.auth.uid && 
+                    request.resource.data.user_id == request.auth.uid;
+                    
+      allow delete: if isAuthenticated() && resource.data.user_id == request.auth.uid;
+    }
+
+    match /activity_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && isValidActivityLog(request.resource.data) && 
+                    (!('user_id' in request.resource.data) || request.resource.data.user_id == request.auth.uid);
+      allow update: if false; // Logs are immutable
+      allow delete: if isAdmin();
+    }
+  }
+}

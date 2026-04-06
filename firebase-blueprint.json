@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "Subject": {
+      "title": "Subject",
+      "description": "A subject like Physics, Chemistry, etc.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "icon": { "type": "string" },
+        "color": { "type": "string" },
+        "description": { "type": "string" },
+        "display_order": { "type": "number" },
+        "is_active": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "display_order", "is_active", "created_at", "updated_at"]
+    },
+    "Cycle": {
+      "title": "Cycle",
+      "description": "A cycle within a subject",
+      "type": "object",
+      "properties": {
+        "subject_id": { "type": "string" },
+        "name": { "type": "string" },
+        "display_order": { "type": "number" },
+        "telegram_channel_id": { "type": "string" },
+        "is_active": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subject_id", "name", "display_order", "is_active", "created_at", "updated_at"]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "A chapter within a cycle",
+      "type": "object",
+      "properties": {
+        "cycle_id": { "type": "string" },
+        "name": { "type": "string" },
+        "display_order": { "type": "number" },
+        "is_active": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cycle_id", "name", "display_order", "is_active", "created_at", "updated_at"]
+    },
+    "Video": {
+      "title": "Video",
+      "description": "A video lesson",
+      "type": "object",
+      "properties": {
+        "chapter_id": { "type": "string" },
+        "title": { "type": "string" },
+        "display_order": { "type": "number" },
+        "telegram_file_id": { "type": "string" },
+        "telegram_message_id": { "type": "number" },
+        "telegram_channel_id": { "type": "string" },
+        "duration": { "type": "string" },
+        "size_mb": { "type": "number" },
+        "is_active": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chapter_id", "title", "display_order", "is_active", "created_at", "updated_at"]
+    },
+    "Profile": {
+      "title": "Profile",
+      "description": "User profile data",
+      "type": "object",
+      "properties": {
+        "display_name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "is_blocked": { "type": "boolean" },
+        "is_restricted": { "type": "boolean" },
+        "last_active_at": { "type": "string", "format": "date-time" },
+        "total_watch_time_minutes": { "type": "number" },
+        "videos_watched_count": { "type": "number" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "is_blocked", "is_restricted", "created_at"]
+    },
+    "WatchHistory": {
+      "title": "WatchHistory",
+      "description": "User's video watch progress",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string" },
+        "video_id": { "type": "string" },
+        "progress_percent": { "type": "number" },
+        "watch_count": { "type": "number" },
+        "last_watched_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["user_id", "video_id", "progress_percent", "watch_count", "last_watched_at"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Log of user activity",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "object" },
+        "ip_address": { "type": "string" },
+        "user_agent": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "created_at"]
+    }
+  },
+  "firestore": {
+    "subjects": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "Collection of subjects"
+    },
+    "cycles": {
+      "schema": { "$ref": "#/entities/Cycle" },
+      "description": "Collection of cycles"
+    },
+    "chapters": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "Collection of chapters"
+    },
+    "videos": {
+      "schema": { "$ref": "#/entities/Video" },
+      "description": "Collection of videos"
+    },
+    "profiles": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "User profiles"
+    },
+    "watch_history": {
+      "schema": { "$ref": "#/entities/WatchHistory" },
+      "description": "User watch history"
+    },
+    "activity_logs": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "System activity logs"
+    }
+  }
+}
